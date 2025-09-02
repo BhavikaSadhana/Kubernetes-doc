@@ -1,0 +1,248 @@
+controlplane:~$ kubectl --version
+error: unknown flag: --version
+See 'kubectl --help' for usage.
+controlplane:~$ kubectl get nodes
+NAME           STATUS   ROLES           AGE   VERSION
+controlplane   Ready    control-plane   11d   v1.33.2
+controlplane:~$ mkdir b
+controlplane:~$ cd b
+controlplane:~/b$ vi p.yml
+controlplane:~/b$ kubectl apply -f p.yml   
+pod/nginx-pod created
+controlplane:~/b$ kubectl get pods
+NAME        READY   STATUS              RESTARTS   AGE
+nginx-pod   0/1     ContainerCreating   0          10s
+controlplane:~/b$ kubectl expose pod nginx-pod --type=NodePort --port=80
+error: couldn't retrieve selectors via --selector flag or introspection: the pod has no labels and cannot be exposed
+controlplane:~/b$ vi p.yml
+controlplane:~/b$ kubectl apply -f p.yml
+pod/nginx-pod configured
+controlplane:~/b$ kubectl get pods
+NAME        READY   STATUS    RESTARTS   AGE
+nginx-pod   1/1     Running   0          94s
+controlplane:~/b$ kubectl expose pod nginx-pod --type=NodePort --port=80
+service/nginx-pod exposed
+controlplane:~/b$ kubectl get svc
+NAME         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP        11d
+nginx-pod    NodePort    10.96.229.109   <none>        80:32740/TCP   17s
+controlplane:~/b$ curl http://localhost:32740
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+html { color-scheme: light dark; }
+body { width: 35em; margin: 0 auto;
+font-family: Tahoma, Verdana, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, the nginx web server is successfully installed and
+working. Further configuration is required.</p>
+
+<p>For online documentation and support please refer to
+<a href="http://nginx.org/">nginx.org</a>.<br/>
+Commercial support is available at
+<a href="http://nginx.com/">nginx.com</a>.</p>
+
+<p><em>Thank you for using nginx.</em></p>
+</body>
+</html>
+controlplane:~/b$ cat p.yml            
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+  labels:
+    app: nginx
+spec:
+  containers:
+    - name: nginx
+      image: nginx:latest
+      ports:
+        - containerPort: 80
+
+controlplane:~/b$ kubectl describe svc nginx-pod 
+Name:                     nginx-pod
+Namespace:                default
+Labels:                   app=nginx
+Annotations:              <none>
+Selector:                 app=nginx
+Type:                     NodePort
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.96.229.109
+IPs:                      10.96.229.109
+Port:                     <unset>  80/TCP
+TargetPort:               80/TCP
+NodePort:                 <unset>  32740/TCP
+Endpoints:                192.168.0.6:80
+Session Affinity:         None
+External Traffic Policy:  Cluster
+Internal Traffic Policy:  Cluster
+Events:                   <none>
+controlplane:~/b$ kubectl describe svc nginx-pod -n bh
+Error from server (NotFound): namespaces "bh" not found
+controlplane:~/b$ kubectl create ns bh
+namespace/bh created
+controlplane:~/b$ kubectl apply -f p.yml -n bh
+pod/nginx-pod created
+controlplane:~/b$ kubectl get svc -n bh               
+No resources found in bh namespace.
+controlplane:~/b$ cd ..
+controlplane:~$ kubectl create ns bh
+Error from server (AlreadyExists): namespaces "bh" already exists
+controlplane:~$ kubectl create ns av
+namespace/av created
+controlplane:~$ kubectl get nodes    
+NAME           STATUS   ROLES           AGE   VERSION
+controlplane   Ready    control-plane   11d   v1.33.2
+controlplane:~$ kubectl get pos  
+error: the server doesn't have a resource type "pos"
+controlplane:~$ kubectl get pods
+NAME        READY   STATUS    RESTARTS   AGE
+nginx-pod   1/1     Running   0          11m
+controlplane:~$ kubectl get ns  
+NAME                 STATUS   AGE
+av                   Active   34s
+bh                   Active   118s
+default              Active   11d
+kube-node-lease      Active   11d
+kube-public          Active   11d
+kube-system          Active   11d
+local-path-storage   Active   11d
+controlplane:~$ cd b 
+controlplane:~/b$ kubectl apply -f p.yml -n av
+pod/nginx-pod created
+controlplane:~/b$ kubectl get svc -n av
+No resources found in av namespace.
+controlplane:~/b$ vi p.yml
+controlplane:~/b$ kubectl apply -f p.yml -n av
+pod/nginx-pod unchanged
+controlplane:~/b$ kubectl apply -f p.yml      
+pod/nginx-pod unchanged
+controlplane:~/b$ kubectl get svc -n av
+No resources found in av namespace.
+controlplane:~/b$ kubectl get svc      
+NAME         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP        11d
+nginx-pod    NodePort    10.96.229.109   <none>        80:32740/TCP   11m
+controlplane:~/b$ kubectl get svc -A
+NAMESPACE     NAME         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                  AGE
+default       kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP                  11d
+default       nginx-pod    NodePort    10.96.229.109   <none>        80:32740/TCP             12m
+kube-system   kube-dns     ClusterIP   10.96.0.10      <none>        53/UDP,53/TCP,9153/TCP   11d
+controlplane:~/b$ kubectl create namespace av
+Error from server (AlreadyExists): namespaces "av" already exists
+controlplane:~/b$ kubectl run nginx-pod --image=nginx -n av
+Error from server (AlreadyExists): pods "nginx-pod" already exists
+controlplane:~/b$ kubectl expose pod nginx-pod --type=NodePort --port=80 -n av
+service/nginx-pod exposed
+controlplane:~/b$ kubectl get svc -n av
+NAME        TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE
+nginx-pod   NodePort   10.108.48.12   <none>        80:30902/TCP   9s
+controlplane:~/b$ cat p.yml            
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+  namespace: av
+  labels:
+    app: nginx
+spec:
+  containers:
+    - name: nginx
+      image: nginx:latest
+      ports:
+        - containerPort: 80
+
+controlplane:~/b$ kubectl describe svc nginx-pod -n av
+Name:                     nginx-pod
+Namespace:                av
+Labels:                   app=nginx
+Annotations:              <none>
+Selector:                 app=nginx
+Type:                     NodePort
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.108.48.12
+IPs:                      10.108.48.12
+Port:                     <unset>  80/TCP
+TargetPort:               80/TCP
+NodePort:                 <unset>  30902/TCP
+Endpoints:                192.168.0.8:80
+Session Affinity:         None
+External Traffic Policy:  Cluster
+Internal Traffic Policy:  Cluster
+Events:                   <none>
+
+
+--------------------------------------------------------------------------------
+loadbalancer+ingress
+
+---------------------------------------------------------------------------
+
+root@ip-172-31-89-114:/home/ubuntu# cd bhavs
+root@ip-172-31-89-114:/home/ubuntu/bhavs# ls
+deployment.yml  ingress.yml  service.yml
+root@ip-172-31-89-114:/home/ubuntu/bhavs# cat deployment.yml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-deployment
+  namespace: bhavana
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: python-app
+  template:
+    metadata:
+      labels:
+        app: python-app
+    spec:
+      containers:
+        - name: python-container
+          image: python:3.9.23-trixie
+          command: ["python3", "-m", "http.server", "5000"]  # ✅ this runs a web server
+          ports:
+            - containerPort: 5000
+
+root@ip-172-31-89-114:/home/ubuntu/bhavs# cat service.yml
+apiVersion: v1
+kind: Service
+metadata:
+  name: python-service
+  namespace: bhavana
+spec:
+  type: ClusterIP
+  selector:
+    app: python-app
+  ports:
+    - name: tcp-port
+      protocol: TCP
+      port: 80
+      targetPort: 5000
+
+root@ip-172-31-89-114:/home/ubuntu/bhavs# cat ingress.yml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bhavana-python-ingress
+  namespace: bhavana
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /bh
+        pathType: Prefix
+        backend:
+          service:
+            name: python-service
+            port:
+              number: 80
